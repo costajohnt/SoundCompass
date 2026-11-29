@@ -159,6 +159,7 @@
 "System" = "Sistema";
 "Dark" = "Oscuro";
 "Measure ILD in 1–8 kHz band" = "Medir la ILD en la banda de 1–8 kHz";
+"Landscape capture (experimental)" = "Captura en horizontal (experimental)";
 "Calibration trace…" = "Traza de calibración…";
 "Reset ILD calibration" = "Restablecer la calibración de ILD";
 "default" = "predeterminada";

@@ -183,15 +183,17 @@ final class AudioDirectionDetector: ObservableObject {
             }
             .store(in: &settingsCancellables)
 
-        // Switching the ILD measurement band needs new filters, so the
-        // estimators are rebuilt behind a tap reinstall.
-        settings.$ildHighBand
-            .dropFirst()
-            .removeDuplicates()
+        // Switching the ILD measurement band needs new filters, and the
+        // capture orientation needs a session reconfigure, so both go
+        // through a tap reinstall.
+        Publishers.Merge(
+            settings.$ildHighBand.dropFirst().removeDuplicates(),
+            settings.$captureLandscape.dropFirst().removeDuplicates()
+        )
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self, self.isRunning else { return }
-                self.restartCapture(reason: "ILD band changed")
+                self.restartCapture(reason: "ILD band or capture orientation changed")
             }
             .store(in: &settingsCancellables)
 
@@ -305,6 +307,7 @@ final class AudioDirectionDetector: ObservableObject {
         }
         let parts: [String] = [
             "source=\(activeSourceDescription)",
+            "orientation=\(settings.captureLandscape ? "landscapeRight" : "portrait")",
             "sign=\(directionSign)",
             "sessionChannels=\(session.inputNumberOfChannels)",
             "sampleRate=\(session.sampleRate)",
@@ -353,6 +356,9 @@ final class AudioDirectionDetector: ObservableObject {
             try installTap()
             try engine.start()
             passthroughMixer.handleRouteChange()
+            // The trace header was written at `start()`; record the new
+            // capture setup so rows after a restart are not misread.
+            DSPDiagnostics.shared.note("restart (\(reason)): \(diagnosticsConfigLine())")
         } catch {
             lastError = String(localized: "Audio route changed and could not be restarted: \(error.localizedDescription)")
             isPermissionDenied = false
@@ -481,7 +487,7 @@ final class AudioDirectionDetector: ObservableObject {
     // MARK: - Audio session + tap
 
     private func configureSession() throws {
-        let selection = try AudioSessionConfigurator.configureForStereoCapture(session)
+        let selection = try AudioSessionConfigurator.configureForStereoCapture(session, landscape: settings.captureLandscape)
         directionSign = selection.directionSign
         activeSourceDescription = selection.description
     }

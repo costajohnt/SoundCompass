@@ -54,7 +54,7 @@ final class CalibrationRecorder: ObservableObject {
 
     /// Start a capture of `duration` seconds. The clip is published on
     /// `self.clip` once it finishes.
-    func startRecording(duration: TimeInterval = 5.0) {
+    func startRecording(duration: TimeInterval = 5.0, landscape: Bool = false) {
         guard case .idle = state else { return }
 
         targetDuration = duration
@@ -72,7 +72,7 @@ final class CalibrationRecorder: ObservableObject {
                 do {
                     // Same configuration as the live detector, so the
                     // trace is not mirrored relative to the compass.
-                    let selection = try AudioSessionConfigurator.configureForStereoCapture(self.session)
+                    let selection = try AudioSessionConfigurator.configureForStereoCapture(self.session, landscape: landscape)
                     self.directionSign = selection.directionSign
                     try self.installTap()
                     try self.engine.start()

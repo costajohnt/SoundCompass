@@ -59,8 +59,12 @@ enum AudioSessionConfigurator {
     /// `.allowBluetoothHFP` is deliberately absent: HFP would switch the
     /// input to the headset's mono mic and make direction finding
     /// impossible.
+    ///
+    /// `landscape` lays the stereo image out for a landscape hold
+    /// (`.landscapeRight`) instead of portrait; see
+    /// `SettingsStore.captureLandscape`.
     @discardableResult
-    static func configureForStereoCapture(_ session: AVAudioSession) throws -> StereoSelection {
+    static func configureForStereoCapture(_ session: AVAudioSession, landscape: Bool = false) throws -> StereoSelection {
         try session.setCategory(
             .playAndRecord,
             mode: .default,
@@ -105,10 +109,10 @@ enum AudioSessionConfigurator {
         // can't do 2 channels, which the mono path already handles.
         try? session.setPreferredInputNumberOfChannels(2)
 
-        try session.setPreferredInputOrientation(.portrait)
+        try session.setPreferredInputOrientation(landscape ? .landscapeRight : .portrait)
         try session.setActive(true, options: [])
 
-        Log.audio.info("Session active — input channels: \(session.inputNumberOfChannels), sample rate: \(session.sampleRate)")
+        Log.audio.info("Session active — input channels: \(session.inputNumberOfChannels), sample rate: \(session.sampleRate), input orientation: \(session.inputOrientation.rawValue)")
         return selection
     }
 

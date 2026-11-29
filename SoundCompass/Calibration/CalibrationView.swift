@@ -217,7 +217,7 @@ struct CalibrationView: View {
             if isRecording {
                 recorder.cancel()
             } else {
-                recorder.startRecording()
+                recorder.startRecording(landscape: settings.captureLandscape)
             }
         } label: {
             Label(

@@ -103,6 +103,7 @@ struct SettingsSheet: View {
                 Section {
                     Toggle("Show DSP stats", isOn: $settings.showDebugStats)
                     Toggle("Measure ILD in 1–8 kHz band", isOn: $settings.ildHighBand)
+                    Toggle("Landscape capture (experimental)", isOn: $settings.captureLandscape)
                     Button("Calibration trace…") { showCalibration = true }
                     if settings.ildGain != nil {
                         Button("Reset ILD calibration") { settings.ildGain = nil }
