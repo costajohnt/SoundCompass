@@ -588,34 +588,65 @@ final class AudioDirectionDetector: ObservableObject {
         // (the streaming band filters need the continuity anyway) and
         // combine the chunk estimates: direction weighted by energy,
         // loudness as the peak.
+        //
+        // The raw cue values that go to the overlay and the trace (ILD,
+        // per-band ILD, per-channel RMS) must describe the same audio as
+        // the direction does. Devices deliver ~4800-frame buffers, so the
+        // *last* chunk is a ~700-frame tail; reporting it made a clap show
+        // a moved direction next to a near-zero ILD. The raw ILDs are
+        // energy-weighted over the buffer like the direction, and the
+        // remaining debug fields come from the loudest chunk.
         var weightedDirection = 0.0
+        var weightedILD = 0.0
         var weight = 0.0
         var peakLoudness = 0.0
-        var peakRms = 0.0
-        var latest = DirectionEstimate(direction: 0, magnitude: 0, combinedRms: 0, isConfident: false)
+        var peakRms = -1.0
+        var loudest = DirectionEstimate(direction: 0, magnitude: 0, combinedRms: 0, isConfident: false)
         var bands: [SubbandDirectionEstimator.BandResult] = []
+        var bandILD: [Double] = []
+        var bandWeight: [Double] = []
         var offset = 0
         while offset < frames {
             let n = min(chunk, frames - offset)
             var chunkEstimate = estimator.estimate(left: left + offset, right: right + offset, frameCount: n)
             chunkEstimate.direction *= sign
             bands = subband.estimate(left: left + offset, right: right + offset, frameCount: n, directionSign: sign)
+            if bandILD.isEmpty {
+                bandILD = [Double](repeating: 0, count: bands.count)
+                bandWeight = bandILD
+            }
+            for (i, band) in bands.enumerated() {
+                let w = band.magnitude * Double(n)
+                bandILD[i] += band.rawILD * w
+                bandWeight[i] += w
+            }
             if chunkEstimate.isConfident {
                 let w = chunkEstimate.combinedRms * Double(n)
                 weightedDirection += chunkEstimate.direction * w
+                weightedILD += chunkEstimate.rawILD * w
                 weight += w
             }
             peakLoudness = max(peakLoudness, chunkEstimate.magnitude)
-            peakRms = max(peakRms, chunkEstimate.combinedRms)
-            latest = chunkEstimate
+            if chunkEstimate.combinedRms > peakRms {
+                peakRms = chunkEstimate.combinedRms
+                loudest = chunkEstimate
+            }
             offset += n
         }
+        bands = bands.enumerated().map { i, band in
+            SubbandDirectionEstimator.BandResult(
+                band: band.band,
+                direction: band.direction,
+                magnitude: band.magnitude,
+                rawILD: bandWeight[i] > 0 ? bandILD[i] / bandWeight[i] : band.rawILD
+            )
+        }
 
-        var broadband = latest
+        var broadband = loudest
         broadband.magnitude = peakLoudness
-        broadband.combinedRms = peakRms
         if weight > 0 {
             broadband.direction = weightedDirection / weight
+            broadband.rawILD = weightedILD / weight
             broadband.isConfident = true
         }
 
@@ -674,7 +705,7 @@ final class AudioDirectionDetector: ObservableObject {
             debugDSP = ""
         }
 
-        switch hazardGate.update(isHazardSound: hazardSound, magnitude: broadband.magnitude) {
+        switch hazardGate.update(isHazardSound: hazardSound) {
         case .began:
             let friendly = rawId.map(HazardClassifier.friendlyLabel) ?? String(localized: "Hazard")
             Log.hazard.warning("Hazard detected: \(friendly, privacy: .public) at direction \(self.direction)")
