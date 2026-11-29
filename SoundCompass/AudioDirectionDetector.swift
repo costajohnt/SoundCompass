@@ -692,6 +692,7 @@ final class AudioDirectionDetector: ObservableObject {
                 estimate: broadband,
                 smoothDir: direction,
                 magnitude: magnitude,
+                yawDeg: frontBackResolver.currentYaw * 180 / .pi,
                 bandILD: bandSummary
             )
             debugDSP = String(

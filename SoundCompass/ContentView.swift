@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var showOnboarding: Bool = false
     @State private var showSettings: Bool = false
     @State private var showHistory: Bool = false
+    @State private var sweepMessage: String?
 
     var body: some View {
         ZStack {
@@ -30,6 +31,23 @@ struct ContentView: View {
                     compactLayout
                 }
             }
+
+            if let sweepMessage {
+                Text(verbatim: sweepMessage)
+                    .font(.title2.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .padding(24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.92))
+            }
+        }
+        .task { await runSweepIfRequested() }
+        .onChange(of: detector.isRunning) { _, running in
+            // A compass you are watching must not dim and auto-lock;
+            // locking also backgrounds the app, which stops the
+            // front/back resolver.
+            UIApplication.shared.isIdleTimerDisabled = running
         }
         .onAppear {
             prepareHaptics()
@@ -459,6 +477,59 @@ struct ContentView: View {
             ? "Stops the microphone and the sound direction estimator."
             : "Starts listening to nearby sounds and estimates where they come from."
         )
+    }
+
+    // MARK: - Sweep measurement
+
+    /// Developer measurement run, started from the Mac with the launch
+    /// argument `-soundcompass.sweep YES` (see `scripts/sweep-measure.sh`,
+    /// which also plays the test sound). The person holds the phone flat
+    /// and turns one full circle per phase; every trace row carries the
+    /// phone's yaw, so one turn gives the level-difference cue at every
+    /// angle. Phase 1 captures in portrait, phase 2 in landscape. The
+    /// trace is copied to `Documents/sweep-<time>.csv` at the end because
+    /// the next ordinary Start would overwrite `dsp-diagnostics.csv`.
+    private func runSweepIfRequested() async {
+        guard UserDefaults.standard.bool(forKey: "soundcompass.sweep") else { return }
+        let saved = (settings.showDebugStats, settings.hapticStrength, settings.captureLandscape)
+        settings.showDebugStats = true    // the trace only records when this is on at start
+        settings.hapticStrength = .off    // the Taptic Engine is audible to the microphones
+        settings.captureLandscape = false
+        if detector.isRunning { detector.stop() }
+        detector.start()
+
+        await sweepPhase(
+            "Get ready.\nUnplug the phone. Stand 3 feet from the laptop. Phone flat in your palm, top edge pointing at the laptop.",
+            mark: "sweep-ready", seconds: 20
+        )
+        await sweepPhase(
+            "Turn 1 of 2.\nTurn your whole body slowly through one full circle. Keep the phone flat.",
+            mark: "sweep-portrait", seconds: 35
+        )
+        // The capture restart this triggers writes the new setup into
+        // the trace, which marks the phase boundary.
+        settings.captureLandscape = true
+        await sweepPhase(
+            "Turn 2 of 2.\nSame again: one slow full circle.",
+            mark: "sweep-landscape", seconds: 35
+        )
+
+        detector.stop()
+        DSPDiagnostics.shared.flush()
+        let trace = DSPDiagnostics.shared.fileURL
+        let copy = trace.deletingLastPathComponent()
+            .appendingPathComponent("sweep-\(Int(Date().timeIntervalSince1970)).csv")
+        try? FileManager.default.copyItem(at: trace, to: copy)
+        (settings.showDebugStats, settings.hapticStrength, settings.captureLandscape) = saved
+        sweepMessage = "Done.\nPlug the phone back into the laptop."
+    }
+
+    private func sweepPhase(_ text: String, mark: String, seconds: Int) async {
+        DSPDiagnostics.shared.note("MARK \(mark)")
+        for remaining in stride(from: seconds, to: 0, by: -1) {
+            sweepMessage = "\(text)\n\n\(remaining)"
+            try? await Task.sleep(for: .seconds(1))
+        }
     }
 
     // MARK: - Haptics
