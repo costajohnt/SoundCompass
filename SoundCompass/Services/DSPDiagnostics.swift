@@ -53,24 +53,27 @@ final class DSPDiagnostics {
             handle = try? FileHandle(forWritingTo: fileURL)
             startedAt = Date()
             write("# \(config)\n")
-            write("t,leftRms,rightRms,ildLeftRms,ildRightRms,ildRaw,lag,itdConf,rawDir,smoothDir,magnitude,bandILD\n")
+            write("t,leftRms,rightRms,ildLeftRms,ildRightRms,ildRaw,lag,itdConf,rawDir,smoothDir,magnitude,yawDeg,bandILD\n")
         }
     }
 
     /// Append one DSP frame. `smoothDir` is the post-smoothing published
-    /// direction; `bandILD` is a `name:ild|name:ild` summary of the
-    /// per-band raw level differences; everything else comes straight from
+    /// direction; `yawDeg` is the phone's unwrapped rotation about the
+    /// vertical since listening started (counter-clockwise positive), so a
+    /// trace recorded while turning gives the cue at every angle; `bandILD`
+    /// is a `name:ild|name:ild` summary of the per-band raw level
+    /// differences; everything else comes straight from
     /// `DirectionEstimate`. No-op unless an enabled `begin` opened the trace.
-    func append(estimate: DirectionEstimate, smoothDir: Double, magnitude: Double, bandILD: String = "") {
+    func append(estimate: DirectionEstimate, smoothDir: Double, magnitude: Double, yawDeg: Double = 0, bandILD: String = "") {
         queue.async { [self] in
             guard let startedAt else { return }
             let t = Date().timeIntervalSince(startedAt)
             write(String(
-                format: "%.2f,%.5f,%.5f,%.5f,%.5f,%.4f,%d,%.2f,%.3f,%.3f,%.3f,%@\n",
+                format: "%.2f,%.5f,%.5f,%.5f,%.5f,%.4f,%d,%.2f,%.3f,%.3f,%.3f,%.1f,%@\n",
                 t, estimate.leftRms, estimate.rightRms,
                 estimate.ildLeftRms, estimate.ildRightRms, estimate.rawILD,
                 estimate.lagSamples, estimate.itdConfidence,
-                estimate.direction, smoothDir, magnitude, bandILD
+                estimate.direction, smoothDir, magnitude, yawDeg, bandILD
             ))
         }
     }

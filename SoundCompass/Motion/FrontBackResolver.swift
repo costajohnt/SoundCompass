@@ -1,6 +1,7 @@
 import Combine
 import CoreMotion
 import Foundation
+import os
 
 /// Resolves the front/back ambiguity inherent to a two-microphone direction
 /// estimator by correlating the *change* in measured direction with the
@@ -90,6 +91,12 @@ final class FrontBackResolver: ObservableObject {
     private var cumulativeYaw: Double = 0
     private var latched: (resolution: Resolution, at: Date)?
 
+    /// Copy of `cumulativeYaw` readable from any thread, for the
+    /// diagnostics trace (radians, counter-clockwise positive, zero at
+    /// the first motion sample after `start()`).
+    private let yawMirror = OSAllocatedUnfairLock<Double>(initialState: 0)
+    var currentYaw: Double { yawMirror.withLock { $0 } }
+
     init(
         motion: CMMotionManager = CMMotionManager(),
         latchDuration: TimeInterval = 10,
@@ -178,6 +185,8 @@ final class FrontBackResolver: ObservableObject {
             cumulativeYaw = 0
         }
         previousRawYaw = rawYaw
+        let yaw = cumulativeYaw
+        yawMirror.withLock { $0 = yaw }
     }
 
     private func appendSample(yaw: Double, direction: Double) {
