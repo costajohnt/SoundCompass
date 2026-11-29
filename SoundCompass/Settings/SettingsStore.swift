@@ -195,6 +195,16 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(ildHighBand, forKey: Keys.ildHighBand) }
     }
 
+    /// Capture with the stereo image laid out for a landscape hold
+    /// (long edge across the body) instead of portrait. Experimental:
+    /// the microphones sit at the two ends of the phone, so only a
+    /// landscape hold puts the full ~15 cm aperture on the left/right
+    /// axis. The compass UI is still portrait-only, so this is for
+    /// measuring the cue with the trace, not for daily use yet.
+    @Published var captureLandscape: Bool {
+        didSet { defaults.set(captureLandscape, forKey: Keys.captureLandscape) }
+    }
+
     private let defaults: UserDefaults
 
     // MARK: - Init
@@ -229,6 +239,7 @@ final class SettingsStore: ObservableObject {
         let storedGain = defaults.double(forKey: Keys.ildGain)
         self.ildGain = storedGain > 0 ? storedGain : nil
         self.ildHighBand = defaults.bool(forKey: Keys.ildHighBand)
+        self.captureLandscape = defaults.bool(forKey: Keys.captureLandscape)
     }
 
     // MARK: - Keys
@@ -246,5 +257,6 @@ final class SettingsStore: ObservableObject {
         static let theme        = "soundcompass.settings.theme"
         static let ildGain      = "soundcompass.settings.ildGain"
         static let ildHighBand  = "soundcompass.settings.ildHighBand"
+        static let captureLandscape = "soundcompass.settings.captureLandscape"
     }
 }

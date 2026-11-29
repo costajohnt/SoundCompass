@@ -6,6 +6,7 @@ import SwiftUI
 /// sweep distance. Not localised.
 struct DebugStatsView: View {
     @ObservedObject var detector: AudioDirectionDetector
+    @State private var lastMark: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -25,6 +26,28 @@ struct DebugStatsView: View {
                 row(label: "hazard",    value: detector.isHazardActive ? "YES" : "no")
                 row(label: "yaw sweep", value: String(format: "%.1f°", detector.yawRangeDegrees))
                 row(label: "resolver",  value: resolverDescription)
+            }
+
+            // Ground-truth markers for the CSV trace: tap where the test
+            // sound actually is, and every row after the marker can be
+            // scored against it offline.
+            Text(verbatim: "MARK SOUND POSITION\(lastMark.map { " · \($0)" } ?? "")")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.white.opacity(0.6))
+                .kerning(1)
+                .padding(.top, 6)
+            HStack(spacing: 6) {
+                ForEach(["left", "right", "front", "back", "quiet"], id: \.self) { position in
+                    Button {
+                        DSPDiagnostics.shared.note("MARK \(position)")
+                        lastMark = position
+                    } label: {
+                        Text(verbatim: position)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(lastMark == position ? .cyan : .white)
+                }
             }
         }
         .font(.system(.caption, design: .monospaced))

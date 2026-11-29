@@ -79,16 +79,18 @@ identifiers against it; they skip if the model is unavailable.
    no prompt.
 5. If the device says *not trusted*, go to **Settings → General → VPN &
    Device Management** and trust your certificate.
-6. If signing fails on the *Time Sensitive Notifications* capability with
-   a Personal Team, remove the iOS entitlements file and the
-   `CODE_SIGN_ENTITLEMENTS` line; the app works without it.
+6. The *Time Sensitive Notifications* entitlement is off by default
+   because a free Personal Team cannot sign it. With a paid account,
+   uncomment the `CODE_SIGN_ENTITLEMENTS` line in `project.yml`.
 
 ---
 
 ## Step 4 — smoke-test on real hardware
 
 Hold the phone flat in your palm, screen up, top edge pointing the way
-you face. Tap **Start listening**.
+you face. If you want the CSV trace, turn on Settings → **Show DSP
+stats** *before* starting: the trace only records when the toggle was on
+at Start. Tap **Start listening**.
 
 - [ ] Clap to your **right**: arrow swings right. Clap **left**: left.
 - [ ] Speak from straight ahead: arrow stays near centre.

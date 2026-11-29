@@ -5,12 +5,16 @@ import Foundation
 ///
 /// A hazard *sound* is whatever the classifier currently labels as one
 /// (see `HazardClassifier`). The gate turns that per-frame boolean into
-/// a banner state with hysteresis: it rises immediately, and it falls
-/// only when the sound has faded (`magnitude < clearBelow`) or the
-/// classifier no longer reports a hazard label at all. Because
-/// `SoundClassifier` now expires stale labels, "no longer reports" is
-/// reachable, which is what stops a siren from re-arming the banner for
-/// every later loud sound.
+/// a banner state: it rises immediately and falls when the classifier
+/// no longer reports a hazard label. `SoundClassifier` expires stale
+/// labels, so a siren that has stopped drops its label within a couple
+/// of seconds and cannot re-arm the banner for a later loud sound.
+///
+/// Loudness is deliberately not part of the gate. An earlier version
+/// also ended the hazard when the frame was quiet, but the rising edge
+/// ignored loudness, so a quiet or pulsed alarm (smoke detector, alarm
+/// clock) ended and re-began on alternate frames, re-firing the haptic,
+/// the history entry and the watch tap each time.
 struct HazardGate: Equatable {
 
     enum Transition: Equatable {
@@ -24,33 +28,13 @@ struct HazardGate: Equatable {
 
     private(set) var isActive = false
 
-    /// Loudness below which an active hazard is considered over.
-    var clearBelow: Double = 0.15
-
-    init(clearBelow: Double = 0.15) {
-        self.clearBelow = clearBelow
-    }
-
-    mutating func update(isHazardSound: Bool, magnitude: Double) -> Transition {
-        switch (isActive, isHazardSound) {
-        case (false, true):
-            isActive = true
-            return .began
-        case (true, true):
-            return magnitude < clearBelow ? end() : .none
-        case (true, false):
-            return end()
-        case (false, false):
-            return .none
-        }
+    mutating func update(isHazardSound: Bool) -> Transition {
+        guard isHazardSound != isActive else { return .none }
+        isActive = isHazardSound
+        return isHazardSound ? .began : .ended
     }
 
     mutating func reset() {
         isActive = false
-    }
-
-    private mutating func end() -> Transition {
-        isActive = false
-        return .ended
     }
 }

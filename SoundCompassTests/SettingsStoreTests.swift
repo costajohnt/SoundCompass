@@ -46,12 +46,15 @@ final class SettingsStoreTests: XCTestCase {
         let store = SettingsStore(defaults: defaults)
         XCTAssertNil(store.ildGain)
         XCTAssertFalse(store.ildHighBand)
+        XCTAssertFalse(store.captureLandscape)
 
         store.ildGain = 18.5
         store.ildHighBand = true
+        store.captureLandscape = true
         let reloaded = SettingsStore(defaults: defaults)
         XCTAssertEqual(reloaded.ildGain ?? 0, 18.5, accuracy: 0.0001)
         XCTAssertTrue(reloaded.ildHighBand)
+        XCTAssertTrue(reloaded.captureLandscape)
 
         reloaded.ildGain = nil
         XCTAssertNil(SettingsStore(defaults: defaults).ildGain)
@@ -105,6 +108,7 @@ final class SettingsStoreTests: XCTestCase {
             "soundcompass.settings.debug",
             "soundcompass.settings.ildGain",
             "soundcompass.settings.ildHighBand",
+            "soundcompass.settings.captureLandscape",
         ]
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
