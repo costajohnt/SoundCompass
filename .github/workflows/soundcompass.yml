@@ -13,6 +13,7 @@ jobs:
   ios-test:
     name: iOS build and test
     runs-on: macos-15
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
@@ -75,6 +76,7 @@ jobs:
   watchos-build:
     name: watchOS build
     runs-on: macos-15
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository

@@ -14,6 +14,11 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: "554J63A469"
+    # Root bundle identifier; every target derives its own from it. App
+    # identifiers are unique across all Apple teams, so anyone signing
+    # with their own team overrides this one setting:
+    #   xcodebuild ... SC_BUNDLE_ID=com.example.soundcompass
+    SC_BUNDLE_ID: com.costajohnt.soundcompass
     CODE_SIGN_STYLE: Automatic
 
 targets:
@@ -51,10 +56,15 @@ targets:
           - audio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.costajohnt.soundcompass
+        PRODUCT_BUNDLE_IDENTIFIER: $(SC_BUNDLE_ID)
         TARGETED_DEVICE_FAMILY: "1,2"
         # Time Sensitive Notifications for the background hazard alert.
-        CODE_SIGN_ENTITLEMENTS: SoundCompass/SoundCompass.entitlements
+        # Off by default: a free Personal Team cannot sign this capability
+        # ("Personal development teams do not support the Time Sensitive
+        # Notifications capability"), and the app must stay sideloadable.
+        # Without it the hazard notification is delivered at normal
+        # priority. With a paid account, uncomment.
+        # CODE_SIGN_ENTITLEMENTS: SoundCompass/SoundCompass.entitlements
     dependencies:
       # The watch app is not embedded by default: embedding requires a
       # paired Apple Watch for free (Personal Team) provisioning, and the
@@ -86,13 +96,13 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         WKApplication: true
         WKWatchOnly: false
-        WKCompanionAppBundleIdentifier: com.costajohnt.soundcompass
+        WKCompanionAppBundleIdentifier: $(SC_BUNDLE_ID)
         UILaunchScreen: {}
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.costajohnt.soundcompass.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: $(SC_BUNDLE_ID).watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.costajohnt.soundcompass
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: $(SC_BUNDLE_ID)
         # App Group shared with the complication extension.
         CODE_SIGN_ENTITLEMENTS: SoundCompassWatch/SoundCompassWatch.entitlements
     dependencies:
@@ -120,7 +130,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.costajohnt.soundcompass.watchkitapp.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(SC_BUNDLE_ID).watchkitapp.widgets
         TARGETED_DEVICE_FAMILY: "4"
         CODE_SIGN_ENTITLEMENTS: SoundCompassWatchWidgets/SoundCompassWatchWidgets.entitlements
 
@@ -144,7 +154,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.costajohnt.soundcompass.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(SC_BUNDLE_ID).widgets
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_EMIT_LOC_STRINGS: "YES"
 
@@ -161,7 +171,7 @@ targets:
       - target: SoundCompass
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.costajohnt.soundcompass.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(SC_BUNDLE_ID).tests
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SoundCompass.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SoundCompass"
 
